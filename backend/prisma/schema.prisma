@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  displayName  String
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  rooms        RoomUser[]
+  exports      Export[]
+}
+
+model Room {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  name      String
+  bpm       Int        @default(120)
+  gridJson  Json
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  members   RoomUser[]
+  snapshots Snapshot[]
+  exports   Export[]
+}
+
+model RoomUser {
+  roomId   String
+  userId   String
+  role     String   @default("member")
+  joinedAt DateTime @default(now())
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+}
+
+model Snapshot {
+  id        String   @id @default(cuid())
+  roomId    String
+  bpm       Int
+  gridJson  Json
+  authorId  String?
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+}
+
+model Export {
+  id         String   @id @default(cuid())
+  roomId     String
+  userId     String
+  filename   String
+  durationMs Int
+  byteSize   Int
+  storageKey String
+  createdAt  DateTime @default(now())
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
